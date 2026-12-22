@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """
-SecAudit - Security Assessment Platform
-A cybersecurity tool for multi-vector security assessment
-Author: Ali AlEnezi
-Version: 1.0.0
+SecAudit 1.0.0, by Ali AlEnezi
+
+Assesses one web site: its headers, a set of small tests, and what two public
+services know about it. Then it writes the reports.
+Use it only on systems you own or have written permission to test.
 """
 
 import sys
@@ -15,7 +16,6 @@ from typing import Dict, List, Optional, Any
 import colorama
 from colorama import Fore, Back, Style
 
-# Import our custom modules
 from modules.web_scanner import WebSecurityScanner
 from modules.threat_intel import ThreatIntelligenceEngine
 from modules.vulnerability_scanner import VulnerabilityScanner
@@ -25,9 +25,7 @@ from utils.logger import SecurityLogger
 from utils.config import Config
 
 class SecAudit:
-    """
-    Main SecAudit class that orchestrates all security assessment modules
-    """
+    """One assessment of one site"""
 
     def __init__(self, config_path: Optional[str] = None):
         """Initialize SecAudit with configuration"""
@@ -48,28 +46,23 @@ class SecAudit:
         }
 
     def print_banner(self):
-        """Display SecAudit banner"""
-        banner = f"""{Fore.CYAN}
-╔═══════════════════════════════════════════════════════════════════════════════╗
-║                                 SecAudit v1.0                                ║
-║                    Comprehensive Security Assessment Platform                 ║
-║                          Built for Cybersecurity Community                   ║
-╚═══════════════════════════════════════════════════════════════════════════════╝
-{Style.RESET_ALL}"""
-        print(banner)
+        """Say what this is, and on what condition"""
+        print(f"\n{Fore.CYAN}SecAudit 1.0{Style.RESET_ALL}")
+        print("Only for systems you own or have written permission to test.\n")
 
-    async def run_assessment(self, target: str, scan_types: List[str] = None):
+    async def run_assessment(self, target: str, scan_types: List[str] = None, output_dir: str = 'reports'):
         """
-        Run security assessment on target
+        Run the scans one after the other and write the reports
 
         Args:
-            target: URL or domain to assess
-            scan_types: List of scan types to perform
+            target: the address or domain of the site
+            scan_types: 'web', 'vuln', 'threat', 'risk', or None for all of them
+            output_dir: the folder for the reports
         """
         self.results['scan_info']['target'] = target
         self.print_banner()
 
-        print(f"{Fore.GREEN}[INFO]{Style.RESET_ALL} Starting security assessment for: {Fore.YELLOW}{target}{Style.RESET_ALL}")
+        print(f"{Fore.GREEN}[INFO]{Style.RESET_ALL} Assessing {Fore.YELLOW}{target}{Style.RESET_ALL}")
 
         if not scan_types:
             scan_types = ['web', 'vuln', 'threat', 'risk']
@@ -82,19 +75,19 @@ class SecAudit:
 
         # Run scans based on selected types
         if 'web' in scan_types:
-            print(f"\n{Fore.CYAN}[SCAN]{Style.RESET_ALL} Running web security analysis...")
+            print(f"\n{Fore.CYAN}[SCAN]{Style.RESET_ALL} Headers and HTTPS")
             self.results['web_security'] = await web_scanner.scan(target)
 
         if 'vuln' in scan_types:
-            print(f"\n{Fore.CYAN}[SCAN]{Style.RESET_ALL} Running vulnerability assessment...")
+            print(f"\n{Fore.CYAN}[SCAN]{Style.RESET_ALL} Small tests of the site")
             self.results['vulnerabilities'] = await vuln_scanner.scan(target)
 
         if 'threat' in scan_types:
-            print(f"\n{Fore.CYAN}[SCAN]{Style.RESET_ALL} Enriching with threat intelligence...")
+            print(f"\n{Fore.CYAN}[SCAN]{Style.RESET_ALL} What ThreatMiner and URLhaus know about it")
             self.results['threat_intelligence'] = await threat_engine.enrich(target)
 
         if 'risk' in scan_types:
-            print(f"\n{Fore.CYAN}[SCAN]{Style.RESET_ALL} Calculating risk assessment...")
+            print(f"\n{Fore.CYAN}[SCAN]{Style.RESET_ALL} Risk score")
             self.results['risk_assessment'] = self.calculate_risk_score()
 
         # Generate recommendations
@@ -102,10 +95,10 @@ class SecAudit:
 
         # Generate and save report
         reporter = SecurityReporter(self.config)
-        report_path = await reporter.generate_report(self.results)
+        report_path = await reporter.generate_report(self.results, output_dir=output_dir)
 
-        print(f"\n{Fore.GREEN}[SUCCESS]{Style.RESET_ALL} Assessment completed!")
-        print(f"{Fore.GREEN}[REPORT]{Style.RESET_ALL} Report saved to: {Fore.YELLOW}{report_path}{Style.RESET_ALL}")
+        print(f"\n{Fore.GREEN}[DONE]{Style.RESET_ALL} The reports are written, starting with the summary:")
+        print(f"{Fore.YELLOW}{report_path}{Style.RESET_ALL}")
 
         return self.results
 
@@ -122,7 +115,7 @@ class SecAudit:
                     'category': 'Web Security Headers',
                     'score': web_score,
                     'impact': 'Medium',
-                    'description': 'Missing or misconfigured security headers'
+                    'description': 'Security headers that are missing or badly set'
                 })
                 total_score += (100 - web_score) * 0.3
 
@@ -138,7 +131,7 @@ class SecAudit:
                     'category': 'Critical Vulnerabilities',
                     'count': critical_vulns,
                     'impact': 'Critical',
-                    'description': f'{critical_vulns} critical vulnerabilities found'
+                    'description': f'Critical findings: {critical_vulns}'
                 })
                 total_score += critical_vulns * 25
 
@@ -147,7 +140,7 @@ class SecAudit:
                     'category': 'High Vulnerabilities', 
                     'count': high_vulns,
                     'impact': 'High',
-                    'description': f'{high_vulns} high severity vulnerabilities found'
+                    'description': f'High findings: {high_vulns}'
                 })
                 total_score += high_vulns * 15
 
@@ -159,7 +152,7 @@ class SecAudit:
                     'category': 'Threat Intelligence',
                     'score': threat_score,
                     'impact': 'High' if threat_score > 7 else 'Medium',
-                    'description': 'Target associated with suspicious activity'
+                    'description': 'The site is known to the threat services'
                 })
                 total_score += threat_score * 10
 
@@ -187,14 +180,16 @@ class SecAudit:
 
         # Web security recommendations
         if self.results.get('web_security'):
-            missing_headers = self.results['web_security'].get('missing_headers', [])
-            for header in missing_headers[:5]:  # Top 5 missing headers
+            # the old XSS filter is not worth adding, browsers no longer read it
+            missing_headers = [h for h in self.results['web_security'].get('missing_headers', []) if h != 'X-XSS-Protection']
+            for header in missing_headers[:5]:
+                info = WebSecurityScanner.SECURITY_HEADERS[header]
                 recommendations.append({
                     'category': 'Web Security',
                     'priority': 'High',
-                    'title': f'Implement {header} header',
-                    'description': f'Add {header} security header to protect against web vulnerabilities',
-                    'remediation': 'Configure web server to include security headers in HTTP responses'
+                    'title': f'Add the {header} header',
+                    'description': f"{info['description']}. {info['recommendation']}.",
+                    'remediation': 'Set it once in the web server, so that every page sends it'
                 })
 
         # Vulnerability recommendations
@@ -206,7 +201,7 @@ class SecAudit:
                 'priority': 'Critical',
                 'title': f'Fix {vuln.get("type", "vulnerability")}',
                 'description': vuln.get('description', 'Critical vulnerability found'),
-                'remediation': vuln.get('solution', 'Apply security patches and updates')
+                'remediation': vuln.get('recommendation', 'Apply security patches and updates')
             })
 
         # Threat intelligence recommendations
@@ -214,36 +209,37 @@ class SecAudit:
             recommendations.append({
                 'category': 'Threat Intelligence',
                 'priority': 'High',
-                'title': 'Monitor for suspicious activity',
-                'description': 'Target shows indicators of compromise or suspicious activity',
-                'remediation': 'Implement enhanced monitoring and threat detection controls'
+                'title': 'Find out why the threat services know this site',
+                'description': 'It may have been used in an attack, or be compromised now',
+                'remediation': 'Check the server and its files, then ask the services to review the listing'
             })
 
         return recommendations
 
 async def main():
     """Main entry point"""
-    parser = argparse.ArgumentParser(description='SecAudit - Comprehensive Security Assessment Platform')
-    parser.add_argument('target', help='Target URL or domain to assess')
+    parser = argparse.ArgumentParser(description='Assesses one web site and writes the reports. '
+                                     'Use it only on systems you own or have written permission to test.')
+    parser.add_argument('target', help='Address or domain of the site')
     parser.add_argument('--scans', '-s', 
                        choices=['web', 'vuln', 'threat', 'risk'], 
                        nargs='+', 
                        default=['web', 'vuln', 'threat', 'risk'],
-                       help='Scan types to perform')
-    parser.add_argument('--config', '-c', help='Configuration file path')
-    parser.add_argument('--output', '-o', help='Output directory for reports')
+                       help='The scans to run (default: all of them)')
+    parser.add_argument('--config', '-c', help='JSON file with settings. None of the scans reads them yet')
+    parser.add_argument('--output', '-o', default='reports', help='Folder for the reports (default: reports)')
 
     args = parser.parse_args()
 
     try:
         audit = SecAudit(args.config)
-        results = await audit.run_assessment(args.target, args.scans)
+        await audit.run_assessment(args.target, args.scans, args.output)
         return 0
     except KeyboardInterrupt:
-        print(f"\n{Fore.YELLOW}[INTERRUPTED]{Style.RESET_ALL} Assessment interrupted by user")
+        print(f"\n{Fore.YELLOW}[INTERRUPTED]{Style.RESET_ALL} Stopped")
         return 1
     except Exception as e:
-        print(f"\n{Fore.RED}[ERROR]{Style.RESET_ALL} Assessment failed: {str(e)}")
+        print(f"\n{Fore.RED}[ERROR]{Style.RESET_ALL} The assessment failed: {str(e)}")
         return 1
 
 if __name__ == "__main__":

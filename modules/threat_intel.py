@@ -1,6 +1,5 @@
 """
-Threat Intelligence Engine Module
-Integrates with free threat intelligence feeds and APIs
+Asks ThreatMiner and URLhaus what they know about one site.
 """
 
 import asyncio
@@ -13,7 +12,7 @@ import re
 from urllib.parse import urlparse
 
 class ThreatIntelligenceEngine:
-    """Threat Intelligence integration engine"""
+    """Asks the public services and adds up what they say"""
 
     def __init__(self, config):
         self.config = config
@@ -253,7 +252,7 @@ class ThreatIntelligenceEngine:
         elif risk_score > 0.0:
             return 'LOW_RISK'
         else:
-            return 'CLEAN'
+            return 'NOTHING_FOUND'
 
     def _generate_recommendations(self, results: Dict[str, Any]) -> List[str]:
         """Generate recommendations based on threat intelligence findings"""

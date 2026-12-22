@@ -1,285 +1,250 @@
-"""
-Security Reporter Module
-Generates security assessment reports in multiple formats
+"""Writes the reports of an assessment: a summary for managers, a technical report, JSON and CSV."""
+
+import csv
+import html
+import json
+import os
+import re
+from datetime import datetime
+from pathlib import Path
+from typing import Any, Dict, List, Optional
+
+LEVELS = ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW', 'INFO']
+NOTICE = 'SecAudit, by Ali AlEnezi. Only for systems you own or have written permission to test.'
+
+STYLE = """
+:root {
+  --ground: #f3f7f9; --panel: #ffffff; --line: #d2dde4; --ink: #142635; --soft: #4d6272; --accent: #26425a;
+  --critical: #a3123a; --high: #994500; --medium: #6c5500; --low: #2b6643; --info: #2c5c82;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 16px/1.65 system-ui, -apple-system, 'Segoe UI', sans-serif; }
+h1, h2, h3, p, ol, ul, dl, dd { margin: 0; }
+h1 { font-size: 2rem; line-height: 1.25; }
+h2 { font-size: 1.25rem; line-height: 1.35; }
+h3 { font-size: 1.0625rem; line-height: 1.45; }
+code { font: .9375em ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace; overflow-wrap: anywhere; }
+.page { max-width: 860px; margin: 0 auto; padding: 48px 24px 40px; }
+.page.wide { max-width: 1080px; }
+header { padding-bottom: 28px; border-bottom: 2px solid var(--accent); }
+header p { margin-top: 6px; color: var(--soft); }
+section { padding-top: 36px; }
+section > h2 + * { margin-top: 14px; }
+.critical { --c: var(--critical); } .high { --c: var(--high); } .medium { --c: var(--medium); } .low { --c: var(--low); } .info, .unknown { --c: var(--info); }
+.score { display: flex; align-items: baseline; gap: 12px; font-size: 1.25rem; }
+.score b { color: var(--c); font-size: 3.5rem; line-height: 1; }
+.scale { position: relative; display: grid; grid-template-columns: 30fr 20fr 20fr 30fr; margin-top: 26px; }
+.scale span { padding: 8px 12px; border-top: 6px solid var(--c); color: var(--soft); font-size: .9375rem; }
+.scale span.on { color: var(--c); font-weight: 600; }
+.scale i { position: absolute; top: -12px; width: 4px; height: 24px; margin-left: -2px; border-radius: 2px; background: var(--ink); }
+.first { padding-left: 1.4em; }
+.first li { padding: 0 0 14px 6px; }
+.first b { display: block; }
+.plain { padding-left: 1.2em; }
+.counts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border: 1px solid var(--line); border-radius: 6px; background: var(--panel); }
+.counts div { display: flex; flex-direction: column-reverse; padding: 14px 20px; border-left: 1px solid var(--line); }
+.counts div:first-child { border-left: 0; }
+.counts dt { color: var(--soft); }
+.counts dd { color: var(--c); font-weight: 600; font-size: 1.75rem; line-height: 1.2; }
+.finding { padding: 20px 0; border-bottom: 1px solid var(--line); }
+.finding:first-of-type { border-top: 1px solid var(--line); }
+.finding h3 span { color: var(--c); }
+.finding dl { display: grid; grid-template-columns: 9em minmax(0, 1fr); gap: 6px 20px; margin-top: 10px; }
+.finding dt { color: var(--soft); }
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: 12px 20px 12px 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+th { color: var(--soft); font-weight: 400; font-size: .875rem; }
+td:first-child { width: 15em; font-weight: 600; }
+.missing { color: var(--high); font-weight: 600; }
+footer { margin-top: 44px; padding-top: 18px; border-top: 1px solid var(--line); color: var(--soft); font-size: .9375rem; }
+@media (max-width: 700px) {
+  .page { padding: 32px 18px; }
+  .counts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .counts div:nth-child(3) { border-left: 0; }
+  .counts div:nth-child(n+3) { border-top: 1px solid var(--line); }
+  .scale span { padding-inline: 4px; font-size: .8125rem; }
+  .finding dl { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .finding dd { margin-bottom: 8px; }
+  thead { display: none; }
+  tr { display: block; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  td, td:first-child { display: block; width: auto; padding: 1px 0; border: 0; }
+}
+@media print { body { background: #fff; } .finding, tr { break-inside: avoid; } }
 """
 
-import json
-import csv
-from datetime import datetime
-from typing import Dict, List, Any, Optional
-import os
-from pathlib import Path
+
+def esc(value: Any) -> str:
+    """What a scanned site sends back is only ever printed as text"""
+    return html.escape(str('' if value is None else value), quote=True)
+
+
+def css(level: Any) -> str:
+    level = str(level or '').upper()
+    return level.lower() if level in LEVELS else 'unknown'
+
 
 class SecurityReporter:
-    """Security report generator"""
+    """Writes the results of an assessment to files"""
 
     def __init__(self, config):
         self.config = config
         self.report_templates = {
-            'executive': self._generate_executive_summary,
-            'technical': self._generate_technical_report,
-            'json': self._generate_json_report,
-            'csv': self._generate_csv_report
+            'executive': self._executive_summary,
+            'technical': self._technical_report,
+            'json': None,
+            'csv': None
         }
 
-    async def generate_report(self, results: Dict[str, Any], 
-                            format_type: str = 'all',
-                            output_dir: str = 'reports') -> str:
+    async def generate_report(self, results: Dict[str, Any],
+                              format_type: str = 'all',
+                              output_dir: str = 'reports') -> Optional[str]:
         """
-        Generate security assessment report
+        Write the reports
 
         Args:
-            results: Security assessment results
-            format_type: Type of report ('executive', 'technical', 'json', 'csv', 'all')
-            output_dir: Output directory for reports
+            results: what the scans found
+            format_type: 'executive', 'technical', 'json', 'csv' or 'all'
+            output_dir: the folder to write in
 
         Returns:
-            Path to generated report(s)
+            Path of the first file that was written
         """
-        # Create output directory
         Path(output_dir).mkdir(parents=True, exist_ok=True)
+        stamp = datetime.now().strftime('%Y%m%d_%H%M%S')
+        base = f"secaudit_{self._sanitize_filename(results['scan_info']['target'])}_{stamp}"
+        formats = list(self.report_templates) if format_type == 'all' else [format_type]
+        paths = [self._write(results, fmt, os.path.join(output_dir, base)) for fmt in formats if fmt in self.report_templates]
+        paths = [p for p in paths if p]
+        return paths[0] if paths else None
 
-        timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
-        target_name = self._sanitize_filename(results['scan_info']['target'])
-        base_filename = f'secaudit_{target_name}_{timestamp}'
-
-        generated_files = []
-
-        if format_type == 'all':
-            formats = ['executive', 'technical', 'json', 'csv']
-        else:
-            formats = [format_type]
-
-        for fmt in formats:
-            if fmt in self.report_templates:
-                filename = f'{base_filename}_{fmt}'
-                filepath = self._generate_report_format(results, fmt, output_dir, filename)
-                if filepath:
-                    generated_files.append(filepath)
-
-        return generated_files[0] if generated_files else None
-
-    def _generate_report_format(self, results: Dict[str, Any], 
-                               fmt: str, output_dir: str, filename: str) -> Optional[str]:
-        """Generate report in specific format"""
+    def _write(self, results: Dict[str, Any], fmt: str, base: str) -> Optional[str]:
+        path = f'{base}.{fmt}' if fmt in ('json', 'csv') else f'{base}_{fmt}.html'
         try:
-            if fmt == 'json':
-                filepath = os.path.join(output_dir, f'{filename}.json')
-                with open(filepath, 'w') as f:
-                    json.dump(results, f, indent=2, default=str)
-                return filepath
-
-            elif fmt == 'csv':
-                filepath = os.path.join(output_dir, f'{filename}.csv')
-                self._generate_csv_report(results, filepath)
-                return filepath
-
+            if fmt == 'csv':
+                self._write_csv(results, path)
             else:
-                # HTML reports for executive and technical
-                filepath = os.path.join(output_dir, f'{filename}.html')
-                html_content = self.report_templates[fmt](results)
-
-                with open(filepath, 'w', encoding='utf-8') as f:
-                    f.write(html_content)
-                return filepath
-
+                with open(path, 'w', encoding='utf-8') as f:
+                    if fmt == 'json':
+                        json.dump(results, f, indent=2, default=str)
+                    else:
+                        f.write(self.report_templates[fmt](results))
+            return path
         except Exception as e:
-            print(f'Error generating {fmt} report: {e}')
+            print(f'The {fmt} report could not be written: {e}')
             return None
 
-    def _generate_executive_summary(self, results: Dict[str, Any]) -> str:
-        """Generate executive summary report"""
-        scan_info = results.get('scan_info', {})
-        risk_assessment = results.get('risk_assessment', {})
-        vulnerabilities = results.get('vulnerabilities', [])
-        recommendations = results.get('recommendations', [])
+    # the parts both pages share
 
-        # Count vulnerabilities by severity
-        severity_counts = {'CRITICAL': 0, 'HIGH': 0, 'MEDIUM': 0, 'LOW': 0}
-        for vuln in vulnerabilities:
-            severity = vuln.get('severity', 'LOW')
-            if severity in severity_counts:
-                severity_counts[severity] += 1
-
-        risk_level = risk_assessment.get('risk_level', 'UNKNOWN')
-        overall_score = risk_assessment.get('overall_score', 0)
-        target_name = scan_info.get('target', 'Unknown Target')
-        timestamp = scan_info.get('timestamp', datetime.now().isoformat())
-        formatted_date = datetime.fromisoformat(timestamp).strftime('%B %d, %Y at %H:%M')
-
-        # Create CSS styles
-        css_styles = """
-        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; padding: 20px; background: #f5f5f5; }
-        .container { max-width: 1200px; margin: 0 auto; background: white; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
-        .header { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 30px; border-radius: 8px 8px 0 0; }
-        .header h1 { margin: 0; font-size: 2.5em; font-weight: 300; }
-        .header .subtitle { margin-top: 10px; opacity: 0.9; font-size: 1.1em; }
-        .content { padding: 30px; }
-        .risk-overview { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; margin-bottom: 30px; }
-        .risk-card { padding: 20px; border-radius: 8px; text-align: center; }
-        .risk-critical { background: #fee; border-left: 4px solid #dc3545; }
-        .risk-high { background: #fff3cd; border-left: 4px solid #fd7e14; }
-        .risk-medium { background: #d4edda; border-left: 4px solid #28a745; }
-        .risk-low { background: #d1ecf1; border-left: 4px solid #17a2b8; }
-        .risk-number { font-size: 2.5em; font-weight: bold; margin-bottom: 10px; }
-        .risk-label { color: #666; text-transform: uppercase; font-size: 0.9em; letter-spacing: 1px; }
-        .section { margin-bottom: 30px; }
-        .section h2 { color: #333; border-bottom: 2px solid #667eea; padding-bottom: 10px; }
-        .vuln-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 15px; margin-bottom: 20px; }
-        .vuln-count { background: #f8f9fa; padding: 15px; border-radius: 6px; text-align: center; border-left: 4px solid #6c757d; }
-        .critical { border-left-color: #dc3545 !important; }
-        .high { border-left-color: #fd7e14 !important; }
-        .medium { border-left-color: #ffc107 !important; }
-        .low { border-left-color: #28a745 !important; }
-        .recommendations { background: #f8f9fa; padding: 20px; border-radius: 6px; }
-        .recommendations ul { margin: 0; padding-left: 20px; }
-        .recommendations li { margin-bottom: 10px; line-height: 1.6; }
-        .footer { background: #f8f9fa; padding: 20px; text-align: center; color: #666; border-radius: 0 0 8px 8px; }
-        .status-badge { display: inline-block; padding: 4px 12px; border-radius: 20px; color: white; font-weight: bold; font-size: 0.85em; }
-        .status-critical { background: #dc3545; }
-        .status-high { background: #fd7e14; }
-        .status-medium { background: #ffc107; color: #333; }
-        .status-low { background: #28a745; }
-        """
-
-        html_content = f"""<!DOCTYPE html>
+    def _page(self, results: Dict[str, Any], title: str, body: str, wide: bool = False) -> str:
+        info = results.get('scan_info', {})
+        try:
+            date = datetime.fromisoformat(info.get('timestamp')).strftime('%d %B %Y, %H:%M').lstrip('0')
+        except (TypeError, ValueError):
+            date = 'date unknown'
+        return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SecAudit Executive Summary - {target_name}</title>
-    <style>{css_styles}</style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{esc(title)}: {esc(info.get('target', ''))}</title>
+<style>{STYLE}</style>
 </head>
 <body>
-    <div class="container">
-        <div class="header">
-            <h1>SecAudit Security Assessment</h1>
-            <div class="subtitle">Executive Summary Report</div>
-            <div style="margin-top: 20px;">
-                <strong>Target:</strong> {target_name}<br>
-                <strong>Assessment Date:</strong> {formatted_date}
-            </div>
-        </div>
-
-        <div class="content">
-            <div class="section">
-                <h2>Risk Assessment Overview</h2>
-                <div class="risk-overview">
-                    <div class="risk-card risk-{risk_level.lower()}">
-                        <div class="risk-number">{overall_score:.1f}</div>
-                        <div class="risk-label">Overall Risk Score</div>
-                        <div class="status-badge status-{risk_level.lower()}">{risk_level}</div>
-                    </div>
-                    <div class="risk-card">
-                        <div class="risk-number">{len(vulnerabilities)}</div>
-                        <div class="risk-label">Total Issues Found</div>
-                    </div>
-                    <div class="risk-card">
-                        <div class="risk-number">{severity_counts['CRITICAL'] + severity_counts['HIGH']}</div>
-                        <div class="risk-label">High Priority Issues</div>
-                    </div>
-                </div>
-            </div>
-
-            <div class="section">
-                <h2>Vulnerability Summary</h2>
-                <div class="vuln-summary">
-                    <div class="vuln-count critical">
-                        <div style="font-size: 1.8em; font-weight: bold; color: #dc3545;">{severity_counts['CRITICAL']}</div>
-                        <div>Critical</div>
-                    </div>
-                    <div class="vuln-count high">
-                        <div style="font-size: 1.8em; font-weight: bold; color: #fd7e14;">{severity_counts['HIGH']}</div>
-                        <div>High</div>
-                    </div>
-                    <div class="vuln-count medium">
-                        <div style="font-size: 1.8em; font-weight: bold; color: #ffc107;">{severity_counts['MEDIUM']}</div>
-                        <div>Medium</div>
-                    </div>
-                    <div class="vuln-count low">
-                        <div style="font-size: 1.8em; font-weight: bold; color: #28a745;">{severity_counts['LOW']}</div>
-                        <div>Low</div>
-                    </div>
-                </div>
-            </div>
-
-            <div class="section">
-                <h2>Key Findings</h2>
-                <div class="recommendations">
-                    <h3>Critical Actions Required:</h3>
-                    <ul>"""
-
-        # Add top recommendations
-        priority_recommendations = [rec for rec in recommendations if rec.get('priority') in ['Critical', 'High']][:5]
-        for rec in priority_recommendations:
-            title = rec.get('title', 'Unknown')
-            description = rec.get('description', '')
-            html_content += f'<li><strong>{title}:</strong> {description}</li>\n'
-
-        if not priority_recommendations:
-            html_content += '<li>No critical actions required at this time.</li>\n'
-
-        html_content += """</ul>
-                </div>
-            </div>
-
-            <div class="section">
-                <h2>Risk Factors</h2>
-                <ul>"""
-
-        # Add risk factors
-        risk_factors = risk_assessment.get('risk_factors', [])
-        for factor in risk_factors[:5]:  # Top 5 risk factors
-            category = factor.get('category', 'Unknown')
-            description = factor.get('description', '')
-            html_content += f'<li><strong>{category}:</strong> {description}</li>\n'
-
-        if not risk_factors:
-            html_content += '<li>No significant risk factors identified.</li>\n'
-
-        html_content += """</ul>
-            </div>
-        </div>
-
-        <div class="footer">
-            <p>Generated by SecAudit v1.0 - Comprehensive Security Assessment Platform</p>
-            <p>For technical details and remediation guidance, refer to the detailed technical report.</p>
-        </div>
-    </div>
+<div class="page{' wide' if wide else ''}">
+<header>
+  <h1>{esc(title)}</h1>
+  <p><code>{esc(info.get('target', ''))}</code>, {date}</p>
+</header>
+<main>
+{body}
+</main>
+<footer>{NOTICE}</footer>
+</div>
 </body>
-</html>"""
+</html>
+"""
 
-        return html_content
+    def _findings(self, results: Dict[str, Any]) -> List[Dict[str, Any]]:
+        found = results.get('vulnerabilities') or results.get('web_security', {}).get('vulnerabilities', [])
+        order = {level: i for i, level in enumerate(LEVELS)}
+        return sorted(found, key=lambda v: order.get(str(v.get('severity', 'INFO')).upper(), len(order)))
 
-    def _generate_technical_report(self, results: Dict[str, Any]) -> str:
-        """Generate detailed technical report"""
-        return "<html><body><h1>Technical Report</h1><p>Detailed technical analysis would be here...</p></body></html>"
+    # the page for managers
 
-    def _generate_csv_report(self, results: Dict[str, Any], filepath: str):
-        """Generate CSV report of vulnerabilities"""
-        vulnerabilities = results.get('vulnerabilities', [])
+    def _executive_summary(self, results: Dict[str, Any]) -> str:
+        risk = results.get('risk_assessment', {})
+        found = self._findings(results)
+        count = {level: sum(1 for v in found if str(v.get('severity', '')).upper() == level) for level in LEVELS}
+        # critical ones first, so that five missing headers never push one off the page
+        urgent = [r for r in results.get('recommendations', []) if r.get('priority') in ('Critical', 'High')]
+        first = sorted(urgent, key=lambda r: r['priority'] != 'Critical')[:5]
+        parts = []
 
-        with open(filepath, 'w', newline='', encoding='utf-8') as csvfile:
-            fieldnames = ['Type', 'Severity', 'Target', 'Description', 'Recommendation', 'CWE', 'Timestamp']
-            writer = csv.DictWriter(csvfile, fieldnames=fieldnames)
+        if risk:
+            score, level = float(risk.get('overall_score', 0)), str(risk.get('risk_level', 'UNKNOWN')).upper()
+            steps = ''.join(f'<span class="{name.lower()}{" on" if name == level else ""}">{name.capitalize()}</span>'
+                            for name in ('LOW', 'MEDIUM', 'HIGH', 'CRITICAL'))
+            parts.append(f'<section><p class="score {css(level)}"><b>{score:g}</b> of 100, {esc(level.lower())} risk</p>'
+                         f'<div class="scale" aria-hidden="true">{steps}<i style="left: {min(100, max(0, score)):g}%"></i></div></section>')
+            factors = ''.join(f"<li>{esc(f.get('description', ''))}</li>" for f in risk.get('risk_factors', [])[:5])
+            parts.append(f'<section><h2>What the score comes from</h2>'
+                         + (f'<ul class="plain">{factors}</ul>' if factors else '<p>The scans that ran found nothing that adds to it.</p>') + '</section>')
 
-            writer.writeheader()
-            for vuln in vulnerabilities:
-                writer.writerow({
-                    'Type': vuln.get('type', ''),
-                    'Severity': vuln.get('severity', ''),
-                    'Target': vuln.get('target', ''),
-                    'Description': vuln.get('description', ''),
-                    'Recommendation': vuln.get('recommendation', ''),
-                    'CWE': vuln.get('cwe', ''),
-                    'Timestamp': vuln.get('timestamp', '')
-                })
+        todo = ''.join(f"<li><b>{esc(r.get('title', ''))}</b>{esc(r.get('description', ''))}</li>" for r in first)
+        parts.append('<section><h2>What to do first</h2>' + (f'<ol class="first">{todo}</ol>' if todo else '<p>Nothing urgent came out of these scans.</p>') + '</section>')
 
-    def _sanitize_filename(self, filename: str) -> str:
-        """Sanitize filename for safe file system usage"""
-        import re
-        # Remove or replace problematic characters
-        filename = re.sub(r'[<>:"/\|?*]', '_', filename)
-        filename = re.sub(r'^https?://', '', filename)
-        filename = re.sub(r'[./]+', '_', filename)
-        return filename[:50]  # Limit length
+        figures = ''.join(f'<div class="{level.lower()}"><dt>{level.capitalize()}</dt><dd>{count[level]}</dd></div>' for level in LEVELS[:4])
+        parts.append(f'<section><h2>Findings by level</h2><dl class="counts">{figures}</dl></section>')
+        return self._page(results, 'Security assessment', '\n'.join(parts))
+
+    # the page for the people who fix things
+
+    def _technical_report(self, results: Dict[str, Any]) -> str:
+        parts = []
+        blocks = []
+        for v in self._findings(results):
+            level = str(v.get('severity', 'INFO')).upper()
+            rows = [('Address', f"<code>{esc(v.get('target'))}</code>" if v.get('target') else ''),
+                    ('Parameter', f"<code>{esc(v.get('parameter'))}</code>" if v.get('parameter') else ''),
+                    ('Evidence', esc(v.get('evidence') or (f"Status {v['status_code']}" if v.get('status_code') else ''))),
+                    ('How to fix it', esc(v.get('recommendation'))),
+                    ('Weakness', esc(v.get('cwe')))]
+            blocks.append(f"<div class=\"finding {css(level)}\"><h3><span>{esc(level.capitalize())}</span> {esc(v.get('type', ''))}</h3>"
+                          f"<p>{esc(v.get('description', ''))}</p><dl>" + ''.join(f'<dt>{t}</dt><dd>{d}</dd>' for t, d in rows if d) + '</dl></div>')
+        parts.append(f"<section><h2>Findings</h2>{''.join(blocks) or '<p>The scans that ran found nothing. That does not prove that nothing is there.</p>'}</section>")
+
+        web = results.get('web_security', {})
+        rows = []
+        for name, h in web.get('security_headers', {}).items():
+            if h.get('status') == 'Present':
+                note = '; '.join(h.get('analysis', {}).get('issues', []))
+                rows.append(f"<tr><td>{esc(name)}</td><td><code>{esc(h.get('value'))}</code></td><td>{esc(note)}</td></tr>")
+            else:
+                rows.append(f"<tr><td>{esc(name)}</td><td><span class=\"missing\">Missing</span></td><td>{esc(h.get('recommendation', ''))}</td></tr>")
+        if rows:
+            parts.append(f"<section><h2>Security headers</h2><p>Web score {esc(web.get('security_score', 0))} of 100.</p>"
+                         f"<table><thead><tr><th>Header</th><th>Value</th><th>Note</th></tr></thead><tbody>{''.join(rows)}</tbody></table></section>")
+
+        threat = results.get('threat_intelligence', {})
+        rows = [f"<tr><td>{esc(s.get('source', name))}</td><td>{esc(str(s.get('status', '')).replace('_', ' '))}</td>"
+                f"<td>{esc('; '.join(i.get('description', '') for i in s.get('risk_indicators', [])) or s.get('error', ''))}</td></tr>"
+                for name, s in threat.get('threat_sources', {}).items()]
+        if rows:
+            parts.append('<section><h2>What others know about it</h2>'
+                         f"<table><thead><tr><th>Source</th><th>Answer</th><th>Note</th></tr></thead><tbody>{''.join(rows)}</tbody></table></section>")
+        return self._page(results, 'Technical report', '\n'.join(parts), wide=True)
+
+    # CSV
+
+    def _write_csv(self, results: Dict[str, Any], path: str):
+        fields = ['type', 'severity', 'target', 'description', 'recommendation', 'cwe', 'timestamp']
+        with open(path, 'w', newline='', encoding='utf-8') as f:
+            writer = csv.writer(f)
+            writer.writerow(['Type', 'Severity', 'Target', 'Description', 'Recommendation', 'CWE', 'Timestamp'])
+            for v in results.get('vulnerabilities', []):
+                writer.writerow([v.get(k, '') for k in fields])
+
+    def _sanitize_filename(self, name: str) -> str:
+        """A name that is safe for a file"""
+        name = re.sub(r'^https?://', '', name)
+        return re.sub(r'[^\w-]+', '_', name).strip('_')[:50]

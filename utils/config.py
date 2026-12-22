@@ -1,6 +1,5 @@
 """
-Configuration Management Module
-Handles configuration settings for SecAudit
+Settings, from defaults and a JSON file.
 """
 
 import json

@@ -1,6 +1,5 @@
 """
-Web Security Scanner Module
-Analyzes HTTP security headers and common web vulnerabilities
+Reads seven security headers of one site, checks HTTPS, and gives a score.
 """
 
 import asyncio
@@ -17,38 +16,38 @@ class WebSecurityScanner:
     SECURITY_HEADERS = {
         'Content-Security-Policy': {
             'importance': 'Critical',
-            'description': 'Prevents XSS and data injection attacks',
-            'recommendation': 'Implement a strict CSP policy'
+            'description': 'Limits where scripts and other content may come from',
+            'recommendation': 'Begin with default-src self and allow only what the site needs'
         },
         'Strict-Transport-Security': {
             'importance': 'High',
-            'description': 'Enforces HTTPS connections',
-            'recommendation': 'Set HSTS with max-age of at least 31536000 seconds'
+            'description': 'Keeps browsers on HTTPS',
+            'recommendation': 'Set max-age to 31536000 seconds or more, which is one year'
         },
         'X-Frame-Options': {
             'importance': 'High',
-            'description': 'Prevents clickjacking attacks',
-            'recommendation': 'Set to DENY or SAMEORIGIN'
+            'description': 'Stops other sites from showing this one inside a frame',
+            'recommendation': 'Set it to DENY or SAMEORIGIN'
         },
         'X-Content-Type-Options': {
             'importance': 'Medium',
-            'description': 'Prevents MIME type sniffing',
-            'recommendation': 'Set to nosniff'
+            'description': 'Stops the browser from guessing the type of a file',
+            'recommendation': 'Set it to nosniff'
         },
         'Referrer-Policy': {
             'importance': 'Medium',
-            'description': 'Controls referrer information sent',
-            'recommendation': 'Set to strict-origin-when-cross-origin'
+            'description': 'Limits what the next site learns about the page a visitor came from',
+            'recommendation': 'Set it to strict-origin-when-cross-origin'
         },
         'Permissions-Policy': {
             'importance': 'Medium',
-            'description': 'Controls browser features',
-            'recommendation': 'Define appropriate feature policies'
+            'description': 'Turns off browser features the site does not use, such as the camera',
+            'recommendation': 'List the features and who may use them'
         },
         'X-XSS-Protection': {
             'importance': 'Low',
-            'description': 'Legacy XSS protection (deprecated but still useful)',
-            'recommendation': 'Set to 1; mode=block'
+            'description': 'Old filter that the browsers of today ignore',
+            'recommendation': 'Not needed'
         }
     }
 

@@ -1,1 +1,1 @@
-"""SecAudit core modules"""
+"""The scans and the reports"""

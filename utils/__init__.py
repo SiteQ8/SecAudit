@@ -1,1 +1,1 @@
-"""SecAudit utility modules"""
+"""Settings and logs"""

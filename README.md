@@ -1,281 +1,125 @@
-# SecAudit - Comprehensive Security Assessment Platform
+<!-- logo -->
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="about/logo-dark.svg">
+    <img src="about/logo.svg" height="84" alt="SecAudit">
+  </picture>
+</p>
+<!-- /logo -->
 
-[![Python Version](https://img.shields.io/badge/python-3.8%2B-blue.svg)](https://python.org)
-[![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
-[![Security](https://img.shields.io/badge/security-focused-red.svg)](https://github.com/SiteQ8/secaudit)
+# SecAudit
 
-**SecAudit** is a comprehensive, open-source security assessment platform designed for cybersecurity professionals, penetration testers, and security researchers. It combines multiple security assessment vectors into a unified tool that provides actionable intelligence and detailed reporting.
+SecAudit assesses one web site and writes two reports about it: a page for the manager who decides, and a page for the engineer who fixes. It reads the security headers, runs a set of small tests, asks two public services what they know about the site, and adds the results up to a score.
 
-## Features
+| For the manager | For the engineer |
+|---|---|
+| ![A summary with the score, where it comes from and what to do first](media/summary.png) | ![A technical report with each finding, its evidence and its fix](media/technical.png) |
 
-### Multi-Vector Security Assessment
-- **Web Security Analysis**: HTTP security headers, SSL/TLS configuration, server information
-- **Vulnerability Scanning**: Basic vulnerability detection including XSS, SQL injection, information disclosure
-- **Threat Intelligence Integration**: Real-time threat intelligence from multiple free sources
-- **Risk Assessment**: CVSS-based vulnerability scoring and overall risk calculation
+The site in these pictures is made up. `python demo.py` writes the same reports on your machine and contacts nothing.
 
-### Advanced Capabilities
-- **Comprehensive Reporting**: Executive and technical reports in HTML, JSON, and CSV formats
-- **Threat Intelligence Correlation**: Integration with ThreatMiner, URLhaus, and other free feeds
-- **Automated Risk Scoring**: CVSS v3.1 calculations with intelligent severity assessment
-- **Professional Output**: Color-coded terminal output and detailed logging
+## Before you run it
 
-### Built for Cybersecurity Community
-- **Free and Open Source**: No licensing fees or restrictions
-- **Extensible Architecture**: Modular design for easy customization and extension
-- **Industry Standards**: Follows OWASP, NIST, and other security frameworks
-- **Community Driven**: Designed with input from cybersecurity professionals
+**Use it only on systems you own or have written permission to test.**
 
-## Requirements
+- It sends a real `PUT`, `DELETE`, `PATCH`, `TRACE` and `CONNECT` request to the address you give, to see which of them the server refuses. An interface that accepts them can change or delete something, so begin with a test copy.
+- It gives the address to ThreatMiner and URLhaus. Leave `threat` out of `--scans` when the site is not public yet.
 
-- Python 3.8 or higher
-- Internet connection (for threat intelligence feeds)
-- Target websites/domains for assessment
+## Run it
 
-## Installation
-
-### Quick Install
-```bash
-# Clone the repository
-git clone https://github.com/SiteQ8/secaudit.git
-cd secaudit
-
-# Install dependencies
-pip install -r requirements.txt
-
-# Make executable (Linux/Mac)
-chmod +x secaudit.py
-```
-
-### Virtual Environment (Recommended)
-```bash
-# Create virtual environment
-python -m venv venv
-
-# Activate virtual environment
-# Linux/Mac:
-source venv/bin/activate
-# Windows:
-venv\Scripts\activate
-
-# Install dependencies
-pip install -r requirements.txt
-```
-
-## Quick Start
-
-### Basic Usage
-```bash
-# Basic security assessment
-python secaudit.py example.com
-
-# Specific scan types
-python secaudit.py example.com --scans web vuln threat
-
-# Custom output directory
-python secaudit.py example.com --output /path/to/reports
-```
-
-### Advanced Usage
-```bash
-# With custom configuration
-python secaudit.py example.com --config custom_config.json
-
-# Multiple targets (using shell scripting)
-for target in $(cat targets.txt); do
-    python secaudit.py $target --output reports/$target/
-done
-```
-
-## Example Output
-
-```
-╔═══════════════════════════════════════════════════════════════════════════════╗
-║                                 SecAudit v1.0                                ║
-║                    Comprehensive Security Assessment Platform                 ║
-║                          Built for Cybersecurity Community                   ║
-╚═══════════════════════════════════════════════════════════════════════════════╝
-
-[INFO] Starting security assessment for: example.com
-
-[SCAN] Running web security analysis...
-[SCAN] Running vulnerability assessment...
-[SCAN] Enriching with threat intelligence...
-[SCAN] Calculating risk assessment...
-
-[SUCCESS] Assessment completed!
-[REPORT] Report saved to: reports/secaudit_example_com_20241226_143022_executive.html
-```
-
-## Scan Types
-
-### Web Security (`web`)
-- HTTP security headers analysis (CSP, HSTS, X-Frame-Options, etc.)
-- SSL/TLS configuration assessment
-- Server information disclosure checks
-- Security configuration validation
-
-### Vulnerability Assessment (`vuln`)
-- Information disclosure vulnerabilities
-- Sensitive file/directory exposure
-- Basic injection vulnerability detection
-- HTTP method testing
-- Security misconfiguration identification
-
-### Threat Intelligence (`threat`)
-- ThreatMiner domain and IP analysis
-- URLhaus malicious URL checking
-- Real-time reputation scoring
-- Indicator correlation and enrichment
-
-### Risk Assessment (`risk`)
-- CVSS v3.1 vulnerability scoring
-- Overall risk calculation
-- Priority-based recommendations
-- Executive risk summaries
-
-## Reports
-
-SecAudit generates multiple report formats:
-
-### Executive Summary
-- High-level risk overview
-- Vulnerability statistics
-- Key findings and recommendations
-- Business-focused language
-
-### Technical Report
-- Detailed vulnerability information
-- Technical remediation guidance
-- Evidence and proof of concepts
-- CVSS scores and analysis
-
-### Data Exports
-- **JSON**: Machine-readable results for integration
-- **CSV**: Vulnerability data for spreadsheet analysis
-
-## Configuration
-
-Create `secaudit.json` for custom configuration:
-
-```json
-{
-  "general": {
-    "timeout": 30,
-    "max_redirects": 5
-  },
-  "scanning": {
-    "max_concurrent_requests": 10,
-    "delay_between_requests": 0.1
-  },
-  "threat_intelligence": {
-    "enabled_sources": ["threatminer", "urlhaus"],
-    "cache_ttl": 3600
-  },
-  "reporting": {
-    "output_formats": ["html", "json", "csv"],
-    "include_executive_summary": true
-  }
-}
-```
-
-## API Integration
-
-SecAudit integrates with several free threat intelligence APIs:
-
-- **ThreatMiner**: Domain and IP intelligence
-- **URLhaus**: Malicious URL detection
-- **MISP**: Threat intelligence platform integration (planned)
-
-## Security Considerations
-
-- **Ethical Use**: Only scan systems you own or have explicit permission to test
-- **Rate Limiting**: Built-in delays to avoid overwhelming target systems  
-- **No Damage**: Designed for reconnaissance, not exploitation
-- **Privacy**: No data collection or external transmission of scan results
-
-## Logging
-
-SecAudit provides logging:
-
-```
-logs/
-├── secaudit.log          # Main application logs
-├── scanner.log           # Vulnerability scanning logs
-└── threat_intel.log      # Threat intelligence logs
-```
-
-## Contributing
-
-We welcome contributions from the cybersecurity community!
-
-### How to Contribute
-1. Fork the repository
-2. Create a feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit your changes (`git commit -m 'Add amazing feature'`)
-4. Push to the branch (`git push origin feature/amazing-feature`)
-5. Open a Pull Request
-
-### Areas for Contribution
-- Additional vulnerability checks
-- New threat intelligence sources
-- Report format improvements
-- Performance optimizations
-- Documentation enhancements
-
-## Documentation
-
-- [Installation Guide](docs/installation.md)
-- [User Manual](docs/user-guide.md)
-- [API Documentation](docs/api.md)
-- [Developer Guide](docs/development.md)
-
-## Testing
+It needs Python 3.10 or later.
 
 ```bash
-# Run basic tests
-python -m pytest tests/
-
-# Run specific test categories
-python -m pytest tests/test_web_scanner.py
-python -m pytest tests/test_threat_intel.py
+git clone https://github.com/SiteQ8/SecAudit.git
+cd SecAudit
+./install.sh
+.venv/bin/python secaudit.py https://staging.bank.example
 ```
 
-## Supported Platforms
+Put the address of your own site in place of `staging.bank.example`. The reports are saved in `reports/`: the two pages, a JSON file with everything, and a CSV file with the findings.
 
-- **Linux**: Primary development platform
-- **macOS**: Full compatibility
-- **Windows**: Compatible with Windows 10/11
+```bash
+.venv/bin/python secaudit.py https://staging.bank.example --scans web risk     # the headers and the score only
+.venv/bin/python secaudit.py https://staging.bank.example --output /srv/audits # another folder
+```
 
-## Version History
+## What each scan does
 
-- **v1.0.0**: Initial release with core functionality
-- **v1.1.0**: Enhanced threat intelligence integration (planned)
-- **v1.2.0**: Advanced vulnerability detection (planned)
+| Scan | What it does |
+|---|---|
+| `web` | Reads seven security headers and their values, checks for HTTPS, looks for file listings in four usual folders, and gives a web score |
+| `vuln` | Asks for 19 usual paths such as `/.env` and `/backup`, tries the first three fields of each form on the home page with a plain word and with a single quote, tries the five methods above, and checks three headers |
+| `threat` | Asks ThreatMiner about the domain and URLhaus about the address |
+| `risk` | Adds the results up to a score out of 100 |
+
+The risk score is made of 25 points for each critical finding, 15 for each high one, 0.3 for each point the web score lacks when it is below 70, and ten times the threat score when that is above 5. It is medium from 30, high from 50 and critical from 70.
+
+## Read the results with care
+
+- The web score stops at 84, even for a site with every header, because of how its parts are weighed.
+- A page that repeats the plain word is reported as reflected XSS even when it encodes everything properly. Look at the source of the page first.
+- A path that answers 403 is reported as exposed, although the server refused it.
+- `NOTHING_FOUND` means that the two services gave nothing back. A service that refuses the request or does not answer counts the same.
+- A domain registered in 2020 or later counts as a recent one.
+- The version in the `Server` and `X-Powered-By` headers is missed when their names come with capital letters, and most servers send them so.
+- There is no wait between requests. `--config` reads a file, but none of the scans uses its settings yet.
+
+## CVSS
+
+`modules/cvss_calculator.py` works out the base score of CVSS v3.1 from its eight metrics. The scans do not use it, and the score in the report is SecAudit's own.
+
+```python
+from modules.cvss_calculator import CVSSCalculator
+
+CVSSCalculator().calculate_base_score('N', 'L', 'N', 'N', 'U', 'H', 'H', 'H')['base_score']  # 9.8
+```
+
+## Work on it
+
+```bash
+.venv/bin/pip install pytest
+.venv/bin/python -m pytest tests
+```
+
+The tests contact nothing. Questions and faults go to the [issues](https://github.com/SiteQ8/SecAudit/issues), and a security flaw in the tool itself to site@hotmail.com.
+
+<!-- about -->
+## The author and the book
+
+<a href="https://cyberingulf.3li.info/"><img src="about/books-en.webp" width="360" align="right" alt="The two books standing side by side, the English textbook in front and the Arabic reference behind it"></a>
+
+SecAudit is by [Ali AlEnezi](https://3li.info), a senior security architect in Kuwait who leads security architecture at one of the largest financial institutions in the country and chairs cybersecurity risk committees in the financial sector in Kuwait and the Arabian Gulf.
+
+Its information is used to update his textbook, [Cybersecurity in the Gulf](https://cyberingulf.3li.info/). The calculator follows version 3.1 of CVSS. When it moves to version 4.0, the worked example in the chapter is done again with it. It adds:
+
+- The security headers a site should send, and what to write in each (chapter 9, Application Security and Open Banking)
+- One result written twice, for the board and for the engineer, to show what each of them needs (chapter 20, Offensive Security and Assurance)
+- The CVSS base score worked out from its eight metrics, step by step (chapter 20, Offensive Security and Assurance)
+
+<br clear="both">
+
+<div dir="rtl">
+
+## عن الأداة والكتاب
+
+<a href="https://gulfcyber.3li.info/"><img src="about/books-ar.webp" width="360" align="left" alt="الكتابان واقفان جنبا إلى جنب، المرجع العربي في الأمام والكتاب الإنجليزي خلفه"></a>
+
+أداة بلغة بايثون تفحص موقعا واحدا وتكتب عنه تقريرين، صفحة للمدير الذي يقرر وصفحة للمهندس الذي يصلح.
+
+أعدها [علي العنزي](https://3li.info)، وهو مهندس وقيادي في أمن المعلومات يقود هندسة الأمن في إحدى كبرى المؤسسات المالية في الكويت، ويرأس لجانا لمخاطر الأمن السيبراني في القطاع المالي في الكويت والخليج العربي.
+
+تستخدم معلومات الأداة في تحديث كتابه [«المرجع الخليجي الشامل في الأمن السيبراني»](https://gulfcyber.3li.info/).
+
+تحسب الأداة الدرجات على الإصدار 3.1 من CVSS، وحين تنتقل إلى الإصدار 4.0 يعاد بها المثال المحلول في فصل الأنظمة.
+
+- نتيجة واحدة كتبت مرتين، للإدارة ثم للمهندس، ليعرف القارئ ما يحتاج إليه كل منهما (الفصل 8، أمن الأنظمة ونقاط النهاية)
+- حساب درجة CVSS من مقاييسها الثمانية خطوة خطوة (الفصل 8، أمن الأنظمة ونقاط النهاية)
+- ترويسات الأمان التي يرسلها الموقع، وما يكتب في كل منها (الفصل 9، أمن التطبيقات والتطوير الآمن)
+
+<br clear="both">
+
+</div>
+<!-- /about -->
 
 ## License
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
-
-## Acknowledgments
-
-- **OWASP** for security testing methodologies
-- **NIST** for cybersecurity frameworks
-- **ThreatMiner** and **URLhaus** for free threat intelligence feeds
-- The cybersecurity community for inspiration and feedback
-
-## Support
-
-- **Issues**: [GitHub Issues](https://github.com/SiteQ8/secaudit/issues)
-- **Discussions**: [GitHub Discussions](https://github.com/SiteQ8/secaudit/discussions)
-- **Email**: site@hotmail.com
-
-## Disclaimer
-
-SecAudit is intended for legal security testing and research purposes only. Users are responsible for ensuring they have proper authorization before scanning any systems. The developers assume no liability for misuse of this tool.
-
----
-
-**Built by cybersecurity professionals, for the cybersecurity community.**
-
-*SecAudit - Making security assessment accessible, comprehensive, and actionable.*
+MIT, see [LICENSE](LICENSE).

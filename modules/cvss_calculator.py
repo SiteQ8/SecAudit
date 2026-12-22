@@ -1,6 +1,5 @@
 """
-CVSS Calculator Module
-Calculates CVSS scores for vulnerability risk assessment
+The base score of CVSS v3.1, from its eight metrics or from a rough guess by type.
 """
 
 from typing import Dict, Any, Optional

@@ -1,6 +1,5 @@
 """
-Security Logger Module
-Provides logging for security assessment activities
+Three log files under logs/, and the console.
 """
 
 import logging

@@ -1,1 +1,1 @@
-"""SecAudit - Security Assessment Platform"""
+"""SecAudit"""
