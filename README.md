@@ -90,11 +90,11 @@ The tests contact nothing. Questions and faults go to the [issues](https://githu
 
 SecAudit is by [Ali AlEnezi](https://3li.info), a senior security architect in Kuwait who leads security architecture at one of the largest financial institutions in the country and chairs cybersecurity risk committees in the financial sector in Kuwait and the Arabian Gulf.
 
-Its information is used to update his textbook, [Cybersecurity in the Gulf](https://cyberingulf.3li.info/). The calculator follows version 3.1 of CVSS. When it moves to version 4.0, the worked example in the chapter is done again with it. It adds:
+Its information is used to update his textbook, [Cybersecurity in the Gulf](https://cyberingulf.3li.info/). The calculator follows version 3.1 of CVSS. When it moves to version 4.0, Exercise 20.3, where readers rate twenty findings, can be solved in the new version. It adds:
 
 - The security headers a site should send, and what to write in each (chapter 9, Application Security and Open Banking)
 - One result written twice, for the board and for the engineer, to show what each of them needs (chapter 20, Offensive Security and Assurance)
-- The CVSS base score worked out from its eight metrics, step by step (chapter 20, Offensive Security and Assurance)
+- The CVSS base score worked out from its eight metrics, as a solved example (chapter 20, Offensive Security and Assurance)
 
 <br clear="both">
 
@@ -110,10 +110,10 @@ Its information is used to update his textbook, [Cybersecurity in the Gulf](http
 
 تستخدم معلومات الأداة في تحديث كتابه [«المرجع الخليجي الشامل في الأمن السيبراني»](https://gulfcyber.3li.info/).
 
-تحسب الأداة الدرجات على الإصدار 3.1 من CVSS، وحين تنتقل إلى الإصدار 4.0 يعاد بها المثال المحلول في فصل الأنظمة.
+تحسب الأداة الدرجات بالإصدار 3.1 من CVSS، وحين تنتقل إلى الإصدار 4.0 تعطي فصل الأنظمة مثالا محسوبا به.
 
 - نتيجة واحدة كتبت مرتين، للإدارة ثم للمهندس، ليعرف القارئ ما يحتاج إليه كل منهما (الفصل 8، أمن الأنظمة ونقاط النهاية)
-- حساب درجة CVSS من مقاييسها الثمانية خطوة خطوة (الفصل 8، أمن الأنظمة ونقاط النهاية)
+- درجة CVSS محسوبة من مقاييسها الثمانية في مثال محلول (الفصل 8، أمن الأنظمة ونقاط النهاية)
 - ترويسات الأمان التي يرسلها الموقع، وما يكتب في كل منها (الفصل 9، أمن التطبيقات والتطوير الآمن)
 
 <br clear="both">
