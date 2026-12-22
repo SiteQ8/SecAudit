@@ -21,7 +21,7 @@ The site in these pictures is made up. `python demo.py` writes the same reports 
 
 **Use it only on systems you own or have written permission to test.**
 
-- It sends a real `PUT`, `DELETE`, `PATCH`, `TRACE` and `CONNECT` request to the address you give, to see which of them the server refuses. An interface that accepts them can change or delete something, so begin with a test copy.
+- It asks the server with `OPTIONS` which methods it accepts, and that changes nothing. With `--try-methods` it sends a real `PUT`, `DELETE`, `PATCH`, `TRACE` and `CONNECT` instead, and a site that accepts them can lose data, so keep the option for a test copy.
 - It gives the address to ThreatMiner and URLhaus. Leave `threat` out of `--scans` when the site is not public yet.
 
 ## Run it
@@ -42,13 +42,15 @@ Put the address of your own site in place of `staging.bank.example`. The reports
 .venv/bin/python secaudit.py https://staging.bank.example --output /srv/audits # another folder
 ```
 
+To have it as a command as well, run `.venv/bin/pip install .` and then `.venv/bin/secaudit`.
+
 ## What each scan does
 
 | Scan | What it does |
 |---|---|
 | `web` | Reads seven security headers and their values, checks for HTTPS, looks for file listings in four usual folders, and gives a web score |
-| `vuln` | Asks for 19 usual paths such as `/.env` and `/backup`, tries the first three fields of each form on the home page with a plain word and with a single quote, tries the five methods above, and checks three headers |
-| `threat` | Asks ThreatMiner about the domain and URLhaus about the address |
+| `vuln` | Asks for 19 usual paths such as `/.env` and `/backup`, tries the first three fields of each form on the home page with a tag that does nothing and with a single quote, asks which of the five methods above the server accepts, and checks three headers |
+| `threat` | Asks ThreatMiner about the domain and URLhaus about the address. A domain registered within the last year counts as a recent one |
 | `risk` | Adds the results up to a score out of 100 |
 
 The risk score is made of 25 points for each critical finding, 15 for each high one, 0.3 for each point the web score lacks when it is below 70, and ten times the threat score when that is above 5. It is medium from 30, high from 50 and critical from 70.
@@ -56,11 +58,10 @@ The risk score is made of 25 points for each critical finding, 15 for each high 
 ## Read the results with care
 
 - The web score stops at 84, even for a site with every header, because of how its parts are weighed.
-- A page that repeats the plain word is reported as reflected XSS even when it encodes everything properly. Look at the source of the page first.
 - A path that answers 403 is reported as exposed, although the server refused it.
-- `NOTHING_FOUND` means that the two services gave nothing back. A service that refuses the request or does not answer counts the same.
-- A domain registered in 2020 or later counts as a recent one.
-- The version in the `Server` and `X-Powered-By` headers is missed when their names come with capital letters, and most servers send them so.
+- A server that does not answer `OPTIONS` with a list leaves the question of the methods open, and the report says nothing about them.
+- `NOTHING_FOUND` means that the two services gave nothing back, also when they refused the question. The technical report shows such a service with the words "no answer".
+- URLhaus has [asked for a key](https://abuse.ch/blog/community-first/) since 30 June 2025 and SecAudit has no place for one yet, so expect nothing from it.
 - There is no wait between requests. `--config` reads a file, but none of the scans uses its settings yet.
 
 ## CVSS

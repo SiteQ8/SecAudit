@@ -118,7 +118,7 @@ class WebSecurityScanner:
         """Analyze HTTP security headers"""
         try:
             async with self.session.get(target, allow_redirects=True) as response:
-                headers = dict(response.headers)
+                headers = response.headers
 
                 security_headers = {}
                 missing_headers = []
@@ -241,7 +241,7 @@ class WebSecurityScanner:
         try:
             # Check for server information disclosure
             async with self.session.get(target) as response:
-                headers = dict(response.headers)
+                headers = response.headers
 
                 # Server header disclosure
                 server_header = headers.get('server', '')

@@ -50,7 +50,8 @@ class SecAudit:
         print(f"\n{Fore.CYAN}SecAudit 1.0{Style.RESET_ALL}")
         print("Only for systems you own or have written permission to test.\n")
 
-    async def run_assessment(self, target: str, scan_types: List[str] = None, output_dir: str = 'reports'):
+    async def run_assessment(self, target: str, scan_types: List[str] = None, output_dir: str = 'reports',
+                             try_methods: bool = False):
         """
         Run the scans one after the other and write the reports
 
@@ -58,6 +59,7 @@ class SecAudit:
             target: the address or domain of the site
             scan_types: 'web', 'vuln', 'threat', 'risk', or None for all of them
             output_dir: the folder for the reports
+            try_methods: send the methods that can change something, instead of asking which ones are accepted
         """
         self.results['scan_info']['target'] = target
         self.print_banner()
@@ -80,7 +82,7 @@ class SecAudit:
 
         if 'vuln' in scan_types:
             print(f"\n{Fore.CYAN}[SCAN]{Style.RESET_ALL} Small tests of the site")
-            self.results['vulnerabilities'] = await vuln_scanner.scan(target)
+            self.results['vulnerabilities'] = await vuln_scanner.scan(target, try_methods)
 
         if 'threat' in scan_types:
             print(f"\n{Fore.CYAN}[SCAN]{Style.RESET_ALL} What ThreatMiner and URLhaus know about it")
@@ -228,12 +230,15 @@ async def main():
                        help='The scans to run (default: all of them)')
     parser.add_argument('--config', '-c', help='JSON file with settings. None of the scans reads them yet')
     parser.add_argument('--output', '-o', default='reports', help='Folder for the reports (default: reports)')
+    parser.add_argument('--try-methods', action='store_true',
+                       help='Send a real PUT, DELETE, PATCH, TRACE and CONNECT instead of asking the server with OPTIONS. '
+                            'A site that accepts them can lose data')
 
     args = parser.parse_args()
 
     try:
         audit = SecAudit(args.config)
-        await audit.run_assessment(args.target, args.scans, args.output)
+        await audit.run_assessment(args.target, args.scans, args.output, args.try_methods)
         return 0
     except KeyboardInterrupt:
         print(f"\n{Fore.YELLOW}[INTERRUPTED]{Style.RESET_ALL} Stopped")
@@ -242,5 +247,9 @@ async def main():
         print(f"\n{Fore.RED}[ERROR]{Style.RESET_ALL} The assessment failed: {str(e)}")
         return 1
 
+def run():
+    """What the installed command starts"""
+    return asyncio.run(main())
+
 if __name__ == "__main__":
-    sys.exit(asyncio.run(main()))
+    sys.exit(run())

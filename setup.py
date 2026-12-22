@@ -25,6 +25,7 @@ setup(
     long_description_content_type="text/markdown",
     url="https://github.com/SiteQ8/SecAudit",
     packages=find_packages(),
+    py_modules=["secaudit"],
     classifiers=[
         "Development Status :: 4 - Beta",
         "Intended Audience :: Information Technology",
@@ -39,7 +40,7 @@ setup(
     install_requires=read_requirements(),
     entry_points={
         "console_scripts": [
-            "secaudit=secaudit.secaudit:main",
+            "secaudit=secaudit:run",
         ],
     },
     keywords="security, vulnerability, assessment, penetration-testing, cybersecurity",

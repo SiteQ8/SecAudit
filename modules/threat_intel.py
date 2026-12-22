@@ -11,6 +11,18 @@ import hashlib
 import re
 from urllib.parse import urlparse
 
+# a domain is new for its first year
+RECENT = timedelta(days=365)
+
+def read_date(text: Any) -> Optional[datetime]:
+    """The day in a WHOIS date such as 2024-03-11 08:15:00, 2024-03-11T08:15:00Z or 11-Mar-2024"""
+    for form, length in (('%Y-%m-%d', 10), ('%d-%b-%Y', 11)):
+        try:
+            return datetime.strptime(str(text).strip()[:length], form)
+        except ValueError:
+            pass
+    return None
+
 class ThreatIntelligenceEngine:
     """Asks the public services and adds up what they say"""
 
@@ -131,6 +143,9 @@ class ThreatIntelligenceEngine:
                             'risk_indicators': self._parse_threatminer_data(data['results'])
                         }
 
+                else:
+                    return self._refused('ThreatMiner', response.status)
+
             return {'source': 'ThreatMiner', 'status': 'not_found', 'data': None}
 
         except Exception as e:
@@ -158,10 +173,17 @@ class ThreatIntelligenceEngine:
                     elif result.get('query_status') == 'no_results':
                         return {'source': 'URLhaus', 'status': 'clean', 'data': result}
 
+                else:
+                    return self._refused('URLhaus', response.status)
+
             return {'source': 'URLhaus', 'status': 'not_found', 'data': None}
 
         except Exception as e:
             return {'source': 'URLhaus', 'status': 'error', 'error': str(e)}
+
+    def _refused(self, source: str, status: int) -> Dict[str, Any]:
+        """A service that turns the question down has not said that it knows nothing"""
+        return {'source': source, 'status': 'no_answer', 'error': f'The service answered with status {status}'}
 
     def _parse_threatminer_data(self, data: List[Dict]) -> List[Dict[str, Any]]:
         """Parse ThreatMiner results for risk indicators"""
@@ -188,19 +210,16 @@ class ThreatIntelligenceEngine:
                             'pattern_matched': pattern
                         })
 
-                # Check registration date (newly registered domains can be suspicious)
-                creation_date = item.get('creation_date', '')
-                if creation_date:
-                    try:
-                        # Simple check for recently created domains
-                        if '202' in creation_date:  # Rough check for recent years
-                            indicators.append({
-                                'type': 'Recent Registration',
-                                'severity': 'MEDIUM',
-                                'description': f'Domain recently registered: {creation_date}'
-                            })
-                    except:
-                        pass
+                # Check registration date (newly registered domains can be suspicious).
+                # ThreatMiner keeps the WHOIS fields in a part of their own.
+                whois = item.get('whois') if isinstance(item.get('whois'), dict) else item
+                created = read_date(whois.get('creation_date'))
+                if created and datetime.now() - created < RECENT:
+                    indicators.append({
+                        'type': 'Recent Registration',
+                        'severity': 'MEDIUM',
+                        'description': f'Domain registered within the last year: {created:%Y-%m-%d}'
+                    })
 
         return indicators
 
