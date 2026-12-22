@@ -9,7 +9,7 @@
 
 # SecAudit
 
-SecAudit assesses one web site and writes two reports about it: a page for the manager who decides, and a page for the engineer who fixes. It reads the security headers, runs a set of small tests, asks two public services what they know about the site, and adds the results up to a score.
+SecAudit assesses one website and writes two reports about it: a page for the manager who decides, and a page for the engineer who fixes. It reads the security headers, runs a set of small tests, asks two public services what they know about the site, and adds the results up to a score.
 
 | For the manager | For the engineer |
 |---|---|
@@ -38,8 +38,11 @@ cd SecAudit
 Put the address of your own site in place of `staging.bank.example`. The reports are saved in `reports/`: the two pages, a JSON file with everything, and a CSV file with the findings.
 
 ```bash
-.venv/bin/python secaudit.py https://staging.bank.example --scans web risk     # the headers and the score only
-.venv/bin/python secaudit.py https://staging.bank.example --output /srv/audits # another folder
+# the headers and the score only
+.venv/bin/python secaudit.py https://staging.bank.example --scans web risk
+
+# another folder for the reports
+.venv/bin/python secaudit.py https://staging.bank.example --output /srv/audits
 ```
 
 To have it as a command as well, run `.venv/bin/pip install .` and then `.venv/bin/secaudit`.
@@ -71,7 +74,8 @@ The risk score is made of 25 points for each critical finding, 15 for each high 
 ```python
 from modules.cvss_calculator import CVSSCalculator
 
-CVSSCalculator().calculate_base_score('N', 'L', 'N', 'N', 'U', 'H', 'H', 'H')['base_score']  # 9.8
+score = CVSSCalculator().calculate_base_score('N', 'L', 'N', 'N', 'U', 'H', 'H', 'H')
+score['base_score']     # 9.8
 ```
 
 ## Work on it
