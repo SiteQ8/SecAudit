@@ -1,4 +1,4 @@
-# SecAudit
+# <img src="about/mark.svg" width="36" height="36" alt="" align="center"> SecAudit
 
 <!-- film -->
 ![Ten seconds of SecAudit: one command assesses an invented shop, then the manager’s page and the engineer’s page stand side by side and open with the same flaw](about/flow.gif)
