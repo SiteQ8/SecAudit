@@ -1,21 +1,14 @@
-<!-- logo -->
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="about/logo-dark.svg">
-    <img src="about/logo.svg" height="84" alt="SecAudit">
-  </picture>
-</p>
-<!-- /logo -->
-
 # SecAudit
 
-SecAudit assesses one website and writes two reports about it: a page for the manager who decides, and a page for the engineer who fixes. It reads the security headers, runs a set of small tests, asks two public services what they know about the site, and adds the results up to a score.
+<!-- film -->
+![Ten seconds of SecAudit: one command assesses an invented shop, then the manager’s page and the engineer’s page stand side by side and open with the same flaw](about/flow.gif)
 
-| For the manager | For the engineer |
-|---|---|
-| ![A summary with the score, where it comes from and what to do first](media/summary.png) | ![A technical report with each finding, its evidence and its fix](media/technical.png) |
+A report on your site in two pages, one for the manager who decides and one for the engineer who fixes.
 
-The site in these pictures is made up. `python demo.py` writes the same reports on your machine and contacts nothing.
+**[How it works](https://github.3li.info/secaudit/)** | [بالعربية](#بالعربية)
+<!-- /film -->
+
+It reads the security headers, runs a set of small tests, asks two public services what they know about the site, and adds the results up to a score. To see both pages first, `python demo.py` writes them about a site that is made up and contacts nothing.
 
 ## Before you run it
 
@@ -88,37 +81,31 @@ score['base_score']     # 9.8
 The tests contact nothing. Questions and faults go to the [issues](https://github.com/SiteQ8/SecAudit/issues), and a security flaw in the tool itself to site@hotmail.com.
 
 <!-- about -->
-## The author and the book
+## In my textbook
 
-<a href="https://cyberingulf.3li.info/"><img src="about/books-en.webp" width="360" align="right" alt="The two books standing side by side, the English textbook in front and the Arabic reference behind it"></a>
+<a href="https://cyberingulf.3li.info/"><img src="about/books-en.webp" width="280" align="right" alt="The two books standing side by side, the English textbook in front and the Arabic reference behind it"></a>
 
-SecAudit is by [Ali AlEnezi](https://3li.info), a senior security architect in Kuwait who leads security architecture at one of the largest financial institutions in the country and chairs cybersecurity risk committees in the financial sector in Kuwait and the Arabian Gulf.
+Chapter 20 of my textbook, [Cybersecurity in the Gulf](https://cyberingulf.3li.info/), writes one result twice, for the board and for the engineer, and works out a CVSS score from its eight metrics with this calculator. Chapter 9 takes the seven headers from it.
 
-Its information is used to update his textbook, [Cybersecurity in the Gulf](https://cyberingulf.3li.info/). The calculator follows version 3.1 of CVSS. When it moves to version 4.0, Exercise 20.3, where readers rate twenty findings, can be solved in the new version. It adds:
-
-- The security headers a site should send, and what to write in each (chapter 9, Application Security and Open Banking)
-- One result written twice, for the board and for the engineer, to show what each of them needs (chapter 20, Offensive Security and Assurance)
-- The CVSS base score worked out from its eight metrics, as a solved example (chapter 20, Offensive Security and Assurance)
+SecAudit is the work of [Ali AlEnezi](https://3li.info), a senior security architect in Kuwait. [My other tools](https://github.3li.info/)
 
 <br clear="both">
 
 <div dir="rtl">
 
-## عن الأداة والكتاب
+## بالعربية
 
-<a href="https://gulfcyber.3li.info/"><img src="about/books-ar.webp" width="360" align="left" alt="الكتابان واقفان جنبا إلى جنب، المرجع العربي في الأمام والكتاب الإنجليزي خلفه"></a>
+<!-- film-ar -->
+تقرير عن موقعك في صفحتين، واحدة للمدير الذي يقرر وأخرى للمهندس الذي يصلح.
 
-أداة بلغة بايثون تفحص موقعا واحدا وتكتب عنه تقريرين، صفحة للمدير الذي يقرر وصفحة للمهندس الذي يصلح.
+**[شرحها](https://github.3li.info/secaudit/ar/)**
+<!-- /film-ar -->
 
-الأداة من إعداد [علي العنزي](https://3li.info)، وهو مهندس وقيادي في أمن المعلومات يقود هندسة الأمن في إحدى كبرى المؤسسات المالية في الكويت، ويرأس لجانا لمخاطر الأمن السيبراني في القطاع المالي في الكويت والخليج العربي.
+<a href="https://gulfcyber.3li.info/"><img src="about/books-ar.webp" width="280" align="left" alt="الكتابان واقفان جنبا إلى جنب، المرجع العربي في الأمام والكتاب الإنجليزي خلفه"></a>
 
-تستخدم معلومات الأداة في تحديث كتابه [«المرجع الخليجي الشامل في الأمن السيبراني»](https://gulfcyber.3li.info/).
+في الفصل الثامن من كتابي [«المرجع الخليجي الشامل في الأمن السيبراني»](https://gulfcyber.3li.info/) نتيجة واحدة كتبت مرتين للإدارة ثم للمهندس، ودرجة CVSS محسوبة من مقاييسها الثمانية بهذه الحاسبة، وفي الفصل التاسع الترويسات السبع وما يكتب في كل منها.
 
-تحسب الأداة الدرجات بالإصدار 3.1 من CVSS، وحين تنتقل إلى الإصدار 4.0 تعطي فصل الأنظمة مثالا محسوبا به.
-
-- نتيجة واحدة كتبت مرتين، للإدارة ثم للمهندس، ليعرف القارئ ما يحتاج إليه كل منهما (الفصل 8، أمن الأنظمة ونقاط النهاية)
-- درجة CVSS محسوبة من مقاييسها الثمانية في مثال محلول (الفصل 8، أمن الأنظمة ونقاط النهاية)
-- ترويسات الأمان التي يرسلها الموقع، وما يكتب في كل منها (الفصل 9، أمن التطبيقات والتطوير الآمن)
+&rlm;SecAudit من عمل [علي العنزي](https://3li.info)، وهو مهندس وقيادي في أمن المعلومات في الكويت، و[هذه بقية أدواتي](https://github.3li.info/ar/).
 
 <br clear="both">
 

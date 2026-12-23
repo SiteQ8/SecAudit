@@ -14,8 +14,8 @@ NOTICE = 'SecAudit, by Ali AlEnezi. Only for systems you own or have written per
 
 STYLE = """
 :root {
-  --ground: #f3f7f9; --panel: #ffffff; --line: #d2dde4; --ink: #142635; --soft: #4d6272; --accent: #26425a;
-  --critical: #a3123a; --high: #994500; --medium: #6c5500; --low: #2b6643; --info: #2c5c82;
+  --ground: #ffffff; --panel: #ffffff; --line: #d7dde3; --ink: #10161c; --soft: #47535f; --accent: #2a3540;
+  --critical: #a8241b; --high: #994500; --medium: #6c5500; --low: #1b6847; --info: #1d5aa0;
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--ground); color: var(--ink); font: 16px/1.65 system-ui, -apple-system, 'Segoe UI', sans-serif; }
@@ -33,17 +33,17 @@ section > h2 + * { margin-top: 14px; }
 .critical { --c: var(--critical); } .high { --c: var(--high); } .medium { --c: var(--medium); } .low { --c: var(--low); } .info, .unknown { --c: var(--info); }
 .score { display: flex; align-items: baseline; gap: 12px; font-size: 1.25rem; }
 .score b { color: var(--c); font-size: 3.5rem; line-height: 1; }
-.scale { position: relative; display: grid; grid-template-columns: 30fr 20fr 20fr 30fr; margin-top: 26px; }
-.scale span { padding: 8px 12px; border-top: 6px solid var(--c); color: var(--soft); font-size: .9375rem; }
-.scale span.on { color: var(--c); font-weight: 600; }
-.scale i { position: absolute; top: -12px; width: 4px; height: 24px; margin-left: -2px; border-radius: 2px; background: var(--ink); }
+.scale { position: relative; display: grid; grid-template-columns: 30fr 20fr 20fr 30fr; gap: 2px; margin-top: 26px; }
+.scale span { padding: 8px 12px 0 0; border-top: 6px solid var(--line); color: var(--soft); font-size: .9375rem; }
+.scale span.on { border-top-color: var(--c); color: var(--c); font-weight: 600; }
+.scale i { position: absolute; top: -8px; width: 3px; height: 22px; margin-left: -1px; background: var(--ink); }
 .first { padding-left: 1.4em; }
 .first li { padding: 0 0 14px 6px; }
 .first b { display: block; }
 .plain { padding-left: 1.2em; }
-.counts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border: 1px solid var(--line); border-radius: 6px; background: var(--panel); }
+.counts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-block: 1px solid var(--line); }
 .counts div { display: flex; flex-direction: column-reverse; padding: 14px 20px; border-left: 1px solid var(--line); }
-.counts div:first-child { border-left: 0; }
+.counts div:first-child { padding-left: 0; border-left: 0; }
 .counts dt { color: var(--soft); }
 .counts dd { color: var(--c); font-weight: 600; font-size: 1.75rem; line-height: 1.2; }
 .finding { padding: 20px 0; border-bottom: 1px solid var(--line); }
