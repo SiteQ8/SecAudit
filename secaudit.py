@@ -180,6 +180,19 @@ class SecAudit:
         """Generate security recommendations based on findings"""
         recommendations = []
 
+        # The findings come first, critical and then high. The page for managers shows five things,
+        # so a missing header must not push a hole in the site off it.
+        found = self.results.get('vulnerabilities', [])
+        for level, most in (('CRITICAL', 3), ('HIGH', 2)):
+            for vuln in [v for v in found if v.get('severity') == level][:most]:
+                recommendations.append({
+                    'category': 'Vulnerability Management',
+                    'priority': level.capitalize(),
+                    'title': f'Fix {vuln.get("type", "vulnerability")}',
+                    'description': vuln.get('description', f'{level.capitalize()} vulnerability found'),
+                    'remediation': vuln.get('recommendation', 'Apply security patches and updates')
+                })
+
         # Web security recommendations
         if self.results.get('web_security'):
             # the old XSS filter is not worth adding, browsers no longer read it
@@ -193,18 +206,6 @@ class SecAudit:
                     'description': f"{info['description']}. {info['recommendation']}.",
                     'remediation': 'Set it once in the web server, so that every page sends it'
                 })
-
-        # Vulnerability recommendations
-        critical_vulns = [v for v in self.results.get('vulnerabilities', []) 
-                         if v.get('severity') == 'CRITICAL']
-        for vuln in critical_vulns[:3]:  # Top 3 critical vulnerabilities
-            recommendations.append({
-                'category': 'Vulnerability Management',
-                'priority': 'Critical',
-                'title': f'Fix {vuln.get("type", "vulnerability")}',
-                'description': vuln.get('description', 'Critical vulnerability found'),
-                'remediation': vuln.get('recommendation', 'Apply security patches and updates')
-            })
 
         # Threat intelligence recommendations
         if self.results.get('threat_intelligence', {}).get('risk_score', 0) > 5:

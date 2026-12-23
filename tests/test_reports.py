@@ -13,6 +13,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import demo  # noqa: E402
 from modules.cvss_calculator import CVSSCalculator  # noqa: E402
 from modules.reporter import SecurityReporter  # noqa: E402
+from secaudit import SecAudit  # noqa: E402
 
 
 def write(results, folder, fmt='all'):
@@ -52,6 +53,19 @@ def test_critical_work_comes_before_the_headers(tmp_path):
     with open(write(results, tmp_path, 'executive'), encoding='utf-8') as f:
         page = f.read()
     assert page.index('Fix SQL Injection') < page.index('Add header 0')
+
+
+def test_a_high_finding_reaches_the_page_for_managers(tmp_path):
+    results = copy.deepcopy(demo.RESULTS)
+    results['web_security']['missing_headers'] = ['Content-Security-Policy', 'Strict-Transport-Security', 'Referrer-Policy',
+                                                  'Permissions-Policy', 'X-Frame-Options']
+    results['vulnerabilities'].insert(0, {'type': 'Reflected XSS', 'severity': 'HIGH', 'description': 'In parameter: q'})
+    audit = object.__new__(SecAudit)  # without its log files
+    audit.results = results
+    results['recommendations'] = audit.generate_recommendations()
+    with open(write(results, tmp_path, 'executive'), encoding='utf-8') as f:
+        page = f.read()
+    assert page.index('Fix SQL Injection') < page.index('Fix Reflected XSS') < page.index('Add the Content-Security-Policy header')
 
 
 def test_the_csv_has_one_line_for_each_finding(tmp_path):
